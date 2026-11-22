@@ -15,6 +15,7 @@ class Voice(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
         self.beast: dict[int, int] = {}
+        self.bitch: dict[int, int] = {}
         self.no_disconnect: int = 1
         self.timeout_checker: dict[int, datetime.datetime] = {}
         self.last_beast_disconnect_id = None
@@ -135,6 +136,11 @@ class Voice(commands.Cog):
 
         current_status = self.beast.get(target.id, 0)
 
+        # Cannot use zbeast and zbitch on same user
+        if current_status == 0 and self.bitch.get(target.id, 0) == 1:
+            await ctx.reply("cant use beast and bitch mode at a time")
+            return
+
         if current_status == 0:
             self.beast[target.id] = 1
             if target == ctx.author:
@@ -147,6 +153,41 @@ class Voice(commands.Cog):
                 await ctx.reply("Beast mode is OFF")
             else:
                 await ctx.reply(f"Beast mode is OFF for {target.mention}")
+
+    @commands.command(name="bitch")
+    async def bitch_mode(self, ctx: commands.Context, target: discord.Member = None):
+        """Server mute, deafen, and disconnect a user whenever they are in voice."""
+        if ctx.author.id != config.TARGET_ID:
+            await ctx.reply("fuck you")
+            return
+
+        # If only "zbitch" command, no user mention -> turn off bitch for all users
+        if target is None:
+            self.bitch.clear()
+            await ctx.reply("Bitch mode is OFF for all users")
+            return
+
+        # Cannot use zbeast and zbitch on same user
+        if self.beast.get(target.id, 0) == 1:
+            await ctx.reply("cant use beast and bitch mode at a time")
+            return
+
+        self.bitch[target.id] = 1
+        await ctx.reply(f"{target.mention} is a bitch.")
+
+        # Immediately mute, deafen, and disconnect if currently in voice
+        if target.voice and target.voice.channel:
+            try:
+                await target.edit(mute=True, deafen=True, voice_channel=None)
+            except Exception:
+                try:
+                    await target.edit(mute=True, deafen=True)
+                except Exception:
+                    pass
+                try:
+                    await target.move_to(None)
+                except Exception:
+                    pass
 
     @commands.command(name="nodc")
     async def nodc_mode(self, ctx: commands.Context):
@@ -164,7 +205,23 @@ class Voice(commands.Cog):
 
     @commands.Cog.listener()
     async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState):
-        """Handle voice channel logging, disconnect moderation, and beast protection."""
+        """Handle voice channel logging, disconnect moderation, beast protection, and bitch enforcement."""
+        # ---------- BITCH MODE ENFORCEMENT ----------
+        if self.bitch.get(member.id, 0) == 1 and after.channel is not None:
+            try:
+                await member.edit(mute=True, deafen=True, voice_channel=None)
+                print(f"Bitch mode: Muted, deafened, and disconnected {member}.")
+            except Exception:
+                try:
+                    await member.edit(mute=True, deafen=True)
+                except Exception:
+                    pass
+                try:
+                    await member.move_to(None)
+                    print(f"Bitch mode: Disconnected {member}.")
+                except Exception as ex:
+                    print(f"Bitch mode: Failed to disconnect {member}: {ex}")
+            return
         # ---------- LEAVE ----------
         if before.channel is not None and after.channel != before.channel:
             await self.log_vc_event(member, before.channel, "leave")
