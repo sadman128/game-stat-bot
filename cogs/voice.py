@@ -167,6 +167,12 @@ class Voice(commands.Cog):
             await ctx.reply("Bitch mode is OFF for all users")
             return
 
+        # Toggle off if already active for target
+        if self.bitch.get(target.id, 0) == 1:
+            self.bitch[target.id] = 0
+            await ctx.reply(f"Bitch mode is OFF for {target.mention}")
+            return
+
         # Cannot use zbeast and zbitch on same user
         if self.beast.get(target.id, 0) == 1:
             await ctx.reply("cant use beast and bitch mode at a time")
@@ -240,6 +246,9 @@ class Voice(commands.Cog):
                         and getattr(entry.extra, "count", 0) > 4
                     ):
                         culprit = entry.user
+                        if not culprit or culprit.id == self.bot.user.id:
+                            continue
+
                         text_channel = guild.get_channel(config.YAP_CHAT)
                         now_utc = datetime.datetime.now(pytz.UTC)
 
@@ -254,14 +263,13 @@ class Voice(commands.Cog):
                             )
                             logger.info(f"{culprit} timed out for mass disconnecting.")
                             self.timeout_checker[culprit.id] = now_utc + datetime.timedelta(minutes=1)
+                            if text_channel:
+                                await text_channel.send(
+                                    f"{culprit.mention} has been timed-out for frequently disconnecting member(s)."
+                                    f"\n If it's not working properly then use `znodc` to turn it off"
+                                )
                         except Exception as e:
                             logger.error(f"Failed to timeout {culprit.mention}: {e}")
-
-                        if text_channel:
-                            await text_channel.send(
-                                f"{culprit.mention} has been (or tried to) timed-out for frequently disconnecting member(s) in 2 minutes."
-                                f"\n If it's not working properly then use `znodc` to turn it off"
-                            )
             except discord.Forbidden:
                 pass
             except Exception as e:
