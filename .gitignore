@@ -26,9 +26,6 @@ venv.bak/
 bot.log
 bot_restarter.log
 
-# Database
-*.db
-
 # Backups & Temporary files
 backup/
 bakup/
