@@ -335,22 +335,37 @@ class VoiceAgentSession:
                 f"server_mute={getattr(me_voice, 'mute', None)}, opus_loaded={discord.opus.is_loaded()})"
             )
 
-            # Reuse the cog's persistent Gemini Live connection (saves RPD/session quota)
-            session = await self.get_live_session(self.clean_name)
-            self.touch_activity()
-
+            # Reuse the cog's persistent Gemini Live connection (saves RPD/session quota).
+            # If the server closed an idle session (1008 inactivity), transparently reconnect once.
             greeting = (
                 f"From the username '{self.clean_name}', pick the single best short name "
                 f"and pronounce it naturally in English. "
                 f"Greet the user warmly right now in one short line: "
                 f"'Hey <name>, how can I help you?'"
             )
-            await session.send_client_content(
-                turns=types.Content(
-                    role="user", parts=[types.Part.from_text(text=greeting)]
-                ),
-                turn_complete=True,
-            )
+            session = None
+            for attempt in range(2):
+                session = await self.get_live_session(self.clean_name)
+                try:
+                    await session.send_client_content(
+                        turns=types.Content(
+                            role="user", parts=[types.Part.from_text(text=greeting)]
+                        ),
+                        turn_complete=True,
+                    )
+                    break
+                except Exception as exc:
+                    if attempt == 0 and (
+                        "inactivity" in str(exc).lower()
+                        or "1008" in str(exc)
+                        or "closed" in str(exc).lower()
+                    ):
+                        logger.info("[VoiceAgent] Stale Gemini session closed — reconnecting once.")
+                        await self.on_live_broken()
+                        continue
+                    raise
+
+            self.touch_activity()
 
             async def send_audio() -> None:
                 # Discord stops sending UDP packets the moment the user stops talking.
