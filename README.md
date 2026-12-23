@@ -2,7 +2,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![Discord.py](https://img.shields.io/badge/discord.py-v2.7+-blueviolet)
-![Database](https://img.shields.io/badge/Database-MySQL-orange)
+![Database](https://img.shields.io/badge/Database-SQLite-blue)
 ![Status](https://img.shields.io/badge/Status-Active-success)
 ![License](https://img.shields.io/badge/License-Personal-lightgrey)
 
@@ -12,7 +12,7 @@
 
 A multi-utility Discord bot designed for community servers like **Basement of Gamers (BOGS)**. It tracks **game playtime** and **voice activity** of users in voice channels in real time, manages live leaderboards, provides an AI chat assistant, and includes moderation and fun utilities.
 
-The bot automatically scans members active in voice channels, updates cumulative stats in a MySQL database, and keeps a live **Top 5 Games** and **Top 5 Lifeless Users** leaderboard pinned and updated in dedicated channels.
+The bot automatically scans members active in voice channels, updates cumulative stats in a local SQLite database (`database/bot.db`), and keeps a live **Top 5 Games** and **Top 5 Lifeless Users** leaderboard pinned and updated in dedicated channels.
 
 ---
 
@@ -85,7 +85,7 @@ FinalBot/
 │   └── admin.py            # Restart and maintenance commands
 ├── database/
 │   ├── __init__.py
-│   └── db.py               # MySQL connection pool, thread-safe queries, and schema helpers
+│   └── db.py               # SQLite thread-safe queries and auto-initialized schema
 ├── .env                    # Secret credentials (ignored in git)
 ├── .env.example            # Environment configuration template
 ├── .gitignore              # Git ignore rules for virtualenv, logs, and secrets
@@ -125,7 +125,7 @@ pip install -r requirements.txt
 
 ### 4️⃣ Configure Environment Variables
 
-Copy `.env.example` to `.env` and fill in your Discord credentials and MySQL database info:
+Copy `.env.example` to `.env` and fill in your Discord credentials:
 
 ```bash
 cp .env.example .env
@@ -138,8 +138,9 @@ Key variables:
 - `CHANNEL_INFO` / `CHANNEL_LIFELESS`: Channel IDs for leaderboards.
 - `DELETE_LOG` / `JOIN_LOG` / `RESET_INFO` / `YAP_CHAT`: Channel IDs for logging.
 - `AUTHOR`: Comma-separated list of superuser Discord IDs.
-- `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`, `DB_NAME`: MySQL connection details.
 - `AI_TOKEN`, `AI_BASE_URL`, `AI_CHANNEL`: AI integration settings.
+
+> **Note:** Stats are stored locally in `database/bot.db` (SQLite, created automatically on first run — no external database server required).
 
 ### 5️⃣ Run the Bot
 

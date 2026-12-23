@@ -3,7 +3,7 @@ from pathlib import Path
 
 try:
     from dotenv import load_dotenv
-    load_dotenv()
+    load_dotenv(override=True)
 except ImportError:
     pass
 
@@ -85,21 +85,28 @@ class Config:
 === GOAL ===
 Sound like a real server member: helpful, sharp, occasionally funny.""")
 
-    # Database Configuration
-    DB_HOST: str = _get_val("DB_HOST", "")
-    DB_USER: str = _get_val("DB_USER", "")
-    DB_PASSWORD: str = _get_val("DB_PASSWORD", "")
-    DB_PORT: int = _get_int("DB_PORT", 3306)
-    DB_NAME: str = _get_val("DB_NAME", "")
-
-    @classmethod
-    def get_db_config(cls) -> dict:
-        return {
-            "host": cls.DB_HOST,
-            "user": cls.DB_USER,
-            "password": cls.DB_PASSWORD,
-            "port": str(cls.DB_PORT),
-            "database": cls.DB_NAME,
-        }
+    # Gemini Live Voice Agent Configuration
+    GEMINI_API_KEY: str = _get_val("GEMINI_API_KEY", "")
+    GEMINI_LIVE_MODEL: str = _get_val("GEMINI_LIVE_MODEL", "")
+    GEMINI_LIVE_FALLBACK_MODELS: list[str] = [
+        m.strip()
+        for m in _get_val("GEMINI_LIVE_FALLBACK_MODELS", "").split(",")
+        if m.strip()
+    ]
+    GEMINI_VOICE: str = _get_val("GEMINI_VOICE", "Sulafat")
+    VOICE_AGENT_USER_ID: int = _get_int("VOICE_AGENT_USER_ID", 0)
+    VOICE_AGENT_TIMEOUT: int = _get_int("VOICE_AGENT_TIMEOUT", 10)
+    VOICE_AGENT_SYSTEM_PROMPT: str = _get_val(
+        "VOICE_AGENT_SYSTEM_PROMPT",
+        (
+            "You are a warm, charming, quick-witted personal AI voice assistant hanging out "
+            "in a Discord voice channel. Speak with a natural, relaxed, human-like tone — "
+            "confident and slightly playful, never robotic. Keep every answer short, clear, "
+            "and conversational (1-3 sentences unless asked for detail), since you're speaking "
+            "out loud. Address the user naturally by name, match their energy, and skip filler "
+            "or lectures. If they tell you to leave, disconnect, or say goodbye, give a quick "
+            "warm sign-off and call the leave_vc tool."
+        ),
+    )
 
 config = Config()
