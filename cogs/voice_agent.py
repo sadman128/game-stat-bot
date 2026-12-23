@@ -19,9 +19,15 @@ from config import config
 voice_recv_dave.install()
 
 logger = logging.getLogger(__name__)
-# Silence harmless RTCP SenderReportPacket spam from discord-ext-voice-recv
-logging.getLogger("discord.ext.voice_recv.reader").setLevel(logging.WARNING)
-logging.getLogger("discord.ext.voice_recv.gateway").setLevel(logging.WARNING)
+# Silence noisy internal voice/DAVE/opus logging
+for _noisy in (
+    "discord.ext.voice_recv.reader",
+    "discord.ext.voice_recv.gateway",
+    "discord.ext.voice_recv.opus",
+    "voice_recv_dave",
+    "discord.voice_state",
+):
+    logging.getLogger(_noisy).setLevel(logging.ERROR)
 
 # Audio format constants
 DISCORD_FRAME_BYTES = 3840   # 20 ms @ 48 kHz * 2 channels * 2 bytes
